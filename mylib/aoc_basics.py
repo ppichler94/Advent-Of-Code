@@ -7,11 +7,11 @@ from rich.progress import Progress
 
 
 def submit(puzzle: Puzzle, answer: str, value):
-    def print_result(result):
+    def print_result(result, previous: str):
         if result:
             print(f"  >> [green](Already answered, values match)[/green]")
         else:
-            print(f"  >> [red]Value differs from previous:[/red] ", puzzle.answer_b)
+            print(f"  >> [red]Value differs from previous:[/red] ", previous)
 
     if answer not in ("answer_a", "answer_b"):
         print(f":warning: [yellow]Answer ignored:[/yellow] answer does not match answer_a or answer_b")
@@ -26,11 +26,11 @@ def submit(puzzle: Puzzle, answer: str, value):
         return
 
     if answer == "answer_a" and puzzle.answered_a:
-        print_result(value_str == puzzle.answer_a)
+        print_result(value_str == puzzle.answer_a, puzzle.answer_a)
         return
 
     if answer == "answer_b" and puzzle.answered_b:
-        print_result(value_str == puzzle.answer_b)
+        print_result(value_str == puzzle.answer_b, puzzle.answer_b)
         return
 
     print("Submit answer? (y/n)")
@@ -46,6 +46,9 @@ class Something:
 
 
 class Day:
+    def __init__(self, is_part_a: bool):
+        self.is_part_a = is_part_a
+
     def __answer_name(self):
         part = type(self).__name__[:5]
         if part not in ("PartA", "PartB"):
@@ -93,7 +96,7 @@ class Day:
 
     def __get_all_tests(self, puzzle: Puzzle):
         if self.get_example_input(puzzle):
-            tests = [(self.get_example_input(puzzle), self.example_answer(), "Example", "example run")]
+            tests = [(self.get_example_input(puzzle), self.example_answer(puzzle), "Example", "example run")]
         else:
             tests = []
         tests.extend(self.tests())
@@ -110,19 +113,22 @@ class Day:
             submit(puzzle, self.__answer_name(), task.result)
         print()
 
-    def example_answer(self):
-        return None
+    def example_answer(self, puzzle: Puzzle):
+        if (self.is_part_a):
+            return puzzle.examples[0].answer_a
+        return puzzle.examples[0].answer_b
 
-    def get_example_input(self, puzzle):
-        return puzzle.example_data
+
+    def get_example_input(self, puzzle: Puzzle):
+        return puzzle.examples[0].input_data
 
     @classmethod
     def do_day(cls, day, year, part_a, part_b):
         puzzle = Puzzle(day=day, year=year)
         if part_a:
-            part_a().do_part(puzzle)
+            part_a(True).do_part(puzzle)
         if part_b:
-            part_b().do_part(puzzle)
+            part_b(False).do_part(puzzle)
 
 
 class Task:
